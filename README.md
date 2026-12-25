@@ -41,6 +41,7 @@ This gives you the full send and receive UI. Use `#send` or `#receive` in the UR
 | `config` | `Partial<PixbeamConfig>` | Override the defaults below |
 | `locale` | `'en' \| 'id'` | Built-in UI language. Default `'en'` |
 | `messages` | `DeepPartial<PixbeamMessages>` | Override any UI text on top of `locale` |
+| `classNames` | `PixbeamClassNames` | Extra classes per part of the UI, see [Styling](#styling) |
 | `heading` | `string` | Optional title above the UI |
 | `intro` | `string` | Optional text under the title |
 
@@ -73,6 +74,30 @@ const fr: PixbeamMessages = { ...locales.en, numberLocale: 'fr-FR', tabs: { ...l
 ```
 
 Camera errors from `Scanner.start()` are thrown as `ScanError` with a stable `code` (`'no-camera'`, `'no-webgl'`, `'camera-denied'`, `'camera-not-found'`, `'camera-busy'`, `'unknown'`), and the UI shows `messages.receive.errors[code]`.
+
+### Styling
+
+`pixbeam/style.css` works on its own. To change colors, corners or the number font, set the variables on `.pb`:
+
+```css
+.pb {
+  --pb-fg: #212121;
+  --pb-line: #e2e2e2;
+  --pb-radius: 16px;
+}
+```
+
+To use the components of your own design system, load the stylesheet in a cascade layer so your classes win, then pass them with `classNames`:
+
+```css
+@import "pixbeam/style.css" layer(pixbeam);
+```
+
+```tsx
+<Pixbeam classNames={{ button: 'btn', primary: 'btn-primary', input: 'input', panel: 'card' }} />
+```
+
+TypeScript lists every part you can style in `PixbeamClassNames`.
 
 ### Config
 

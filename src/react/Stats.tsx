@@ -1,13 +1,15 @@
-export function Stats({ rows }: { rows: [string, string | number][] }) {
+import { cx } from './class-names'
+
+export function Stats({ rows, className }: { rows: [string, string | number][]; className?: string }) {
   if (!rows.length) return null
   return (
-    <div className="pb-stats">
+    <dl className={cx('pb-stats', className)}>
       {rows.map(([label, value]) => (
-        <div className="pb-stat" key={label}>
-          <span>{label}</span>
-          <b>{value}</b>
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }

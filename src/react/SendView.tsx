@@ -3,23 +3,26 @@ import { Bits, estimatePackets, PRESETS } from '../core'
 import { PixbeamConfig } from '../config'
 import { PixbeamMessages } from '../i18n'
 import { Orientation, Sender, SendInfo } from '../web/sender'
+import { cx, PixbeamClassNames } from './class-names'
 import { formatBytes, formatTime, throttle } from './format'
 import { Stats } from './Stats'
 
 interface Props {
   config: PixbeamConfig
   messages: PixbeamMessages
+  classNames: PixbeamClassNames
   active: boolean
 }
 
 type Message = { text: string; tone?: 'ok' | 'bad' }
 
-export function SendView({ config, messages: m, active }: Props) {
+export function SendView({ config, messages: m, classNames: c, active }: Props) {
   const t = m.send
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const senderRef = useRef<Sender | null>(null)
   const [file, setFile] = useState<File | null>(null)
+  const [dragOver, setDragOver] = useState(false)
   const [text, setText] = useState(t.defaultText)
   const [preset, setPreset] = useState(config.defaultPreset)
   const [bits, setBits] = useState<Bits>(config.defaultBits)
@@ -118,62 +121,97 @@ export function SendView({ config, messages: m, active }: Props) {
     }
   }
 
+  const idle = !running && !info
+  const field = cx('pb-field', c.field)
+  const input = cx('pb-input', c.input)
+
   return (
     <div className="pb-grid" hidden={!active}>
-      <div className="pb-panel">
-        <h2>{t.title}</h2>
-        <label htmlFor="pb-file">{t.file}</label>
-        <input
-          id="pb-file"
-          type="file"
-          onChange={(e) => {
-            const f = e.target.files?.[0] ?? null
-            setFile(f)
-            if (f) setText('')
-          }}
-        />
-        <label htmlFor="pb-text">{t.text}</label>
-        <textarea id="pb-text" value={text} onChange={(e) => setText(e.target.value)} />
-        <label htmlFor="pb-preset">{t.grid}</label>
-        <select id="pb-preset" value={preset} onChange={(e) => setPreset(e.target.value)}>
-          {PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {t.gridOption(p.w, p.h)}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="pb-bits">{t.colorMode}</label>
-        <select id="pb-bits" value={bits} onChange={(e) => setBits(Number(e.target.value) as Bits)}>
-          <option value={1}>{t.bits1}</option>
-          <option value={2}>{t.bits2}</option>
-          <option value={3}>{t.bits3}</option>
-        </select>
-        <label htmlFor="pb-orientation">{t.orientation}</label>
-        <select id="pb-orientation" value={orientation} onChange={(e) => changeOrientation(e.target.value as Orientation)}>
-          <option value="portrait">{t.portrait}</option>
-          <option value="landscape">{t.landscape}</option>
-        </select>
-        <label htmlFor="pb-fps">
-          {t.speed} <span className="pb-mono">{fps}</span> {t.speedUnit}
-        </label>
-        <input id="pb-fps" type="range" min={2} max={config.maxFps} step={1} value={fps} onChange={(e) => setFps(Number(e.target.value))} />
+      <div className={cx('pb-panel', c.panel)}>
+        <h2 className={cx('pb-panel-title', c.panelTitle)}>{t.title}</h2>
+        <div
+          className={cx('pb-drop', c.drop)}
+          data-over={dragOver || undefined}
+          onDragEnter={() => setDragOver(true)}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={() => setDragOver(false)}
+        >
+          <b>{file ? file.name : t.pickFile}</b>
+          <span>{file ? formatBytes(file.size) : t.pickFileHint}</span>
+          <input
+            id="pb-file"
+            type="file"
+            aria-label={t.file}
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null
+              setFile(f)
+              if (f) setText('')
+            }}
+          />
+        </div>
+        <div className={field}>
+          <label htmlFor="pb-text">{t.text}</label>
+          <textarea className={input} id="pb-text" value={text} onChange={(e) => setText(e.target.value)} />
+        </div>
+        <div className={field}>
+          <label htmlFor="pb-preset">{t.grid}</label>
+          <select className={input} id="pb-preset" value={preset} onChange={(e) => setPreset(e.target.value)}>
+            {PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {t.gridOption(p.w, p.h)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className={field}>
+          <label htmlFor="pb-bits">{t.colorMode}</label>
+          <select className={input} id="pb-bits" value={bits} onChange={(e) => setBits(Number(e.target.value) as Bits)}>
+            <option value={1}>{t.bits1}</option>
+            <option value={2}>{t.bits2}</option>
+            <option value={3}>{t.bits3}</option>
+          </select>
+        </div>
+        <div className={field}>
+          <label htmlFor="pb-orientation">{t.orientation}</label>
+          <select className={input} id="pb-orientation" value={orientation} onChange={(e) => changeOrientation(e.target.value as Orientation)}>
+            <option value="portrait">{t.portrait}</option>
+            <option value="landscape">{t.landscape}</option>
+          </select>
+        </div>
+        <div className={field}>
+          <div className={cx('pb-field-top', c.fieldTop)}>
+            <label htmlFor="pb-fps">{t.speed}</label>
+            <output className={cx('pb-value', c.value)} htmlFor="pb-fps">
+              {fps} {t.speedUnit}
+            </output>
+          </div>
+          <input className={cx('pb-range', c.range)} id="pb-fps" type="range" min={2} max={config.maxFps} step={1} value={fps} onChange={(e) => setFps(Number(e.target.value))} />
+        </div>
         {config.testPattern && (
-          <label className="pb-check">
+          <label className={cx('pb-check', c.check)}>
             <input type="checkbox" checked={testPattern} onChange={(e) => setTestPattern(e.target.checked)} /> {t.testPattern}
           </label>
         )}
-        <div className="pb-row">
-          <button className="pb-primary" onClick={() => (running ? stop() : start())}>
+        <div className={cx('pb-row', c.actions)}>
+          <button type="button" className={cx('pb-button pb-primary', c.button, c.primary)} onClick={() => (running ? stop() : start())}>
             {running ? t.stop : t.start}
           </button>
-          <button onClick={toggleFullscreen}>{t.fullscreen}</button>
+          <button type="button" className={cx('pb-button', c.button)} onClick={toggleFullscreen}>
+            {t.fullscreen}
+          </button>
         </div>
-        <p className={`pb-msg ${message.tone ?? ''}`}>{message.text}</p>
-        <Stats rows={rows} />
+        <p className={cx('pb-msg', message.tone, c.message, message.tone === 'bad' && c.messageBad)} role="status">
+          {message.text}
+        </p>
+        <Stats rows={rows} className={c.stats} />
       </div>
-      <div className={`pb-stage ${orientation === 'portrait' ? 'portrait' : ''}`} ref={stageRef}>
-        <canvas ref={canvasRef} hidden={!running && !info} />
-        {!running && !info && <p className="pb-empty">{t.empty}</p>}
+      <div className={cx('pb-stage', orientation === 'portrait' && 'portrait')} data-idle={idle || undefined} ref={stageRef}>
+        <canvas ref={canvasRef} hidden={idle} />
+        {idle && (
+          <div className={cx('pb-empty', c.empty)}>
+            <p>{t.empty}</p>
+          </div>
+        )}
       </div>
     </div>
   )

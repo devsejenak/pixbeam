@@ -3,11 +3,13 @@ import { PixbeamConfig } from '../config'
 import { PixbeamMessages } from '../i18n'
 import { DebugPanel } from '../web/debug-panel'
 import { ReceivedFile, ScanError, Scanner, ScanStats } from '../web/scanner'
+import { cx, PixbeamClassNames } from './class-names'
 import { formatBytes, formatTime, throttle } from './format'
 
 interface Props {
   config: PixbeamConfig
   messages: PixbeamMessages
+  classNames: PixbeamClassNames
   active: boolean
 }
 
@@ -44,7 +46,7 @@ const emptyHud = (m: PixbeamMessages): Hud => ({
 
 const TEXT_FILE = /\.(txt|md|json|csv|js|ts|html|css|xml|log)$/i
 
-function drawOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, stats: ScanStats) {
+function drawOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, stats: ScanStats, color: string) {
   const dpr = devicePixelRatio || 1
   const cw = canvas.clientWidth
   const ch = canvas.clientHeight
@@ -61,7 +63,7 @@ function drawOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, stats: 
   const ox = (cw - vw * scale) / 2
   const oy = (ch - vh * scale) / 2
   const map = ([x, y]: [number, number]) => [x * scale + ox, y * scale + oy]
-  ctx.strokeStyle = ctx.fillStyle = stats.report.packets ? '#4ade80' : '#ffffff'
+  ctx.strokeStyle = ctx.fillStyle = stats.report.packets ? color : '#ffffff'
   ctx.lineWidth = 2
   ctx.beginPath()
   corners.map(map).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
@@ -108,7 +110,7 @@ function toHud(s: ScanStats, m: PixbeamMessages): Hud {
   return hud
 }
 
-export function ReceiveView({ config, messages: m, active }: Props) {
+export function ReceiveView({ config, messages: m, classNames: c, active }: Props) {
   const t = m.receive
   const mRef = useRef(m)
   mRef.current = m
@@ -130,8 +132,9 @@ export function ReceiveView({ config, messages: m, active }: Props) {
 
   useEffect(() => {
     const tick = throttle(150)
+    const locked = getComputedStyle(overlayRef.current!).getPropertyValue('--pb-locked').trim() || '#4ade80'
     const onStats = (s: ScanStats) => {
-      drawOverlay(overlayRef.current!, videoRef.current!, s)
+      drawOverlay(overlayRef.current!, videoRef.current!, s, locked)
       debugRef.current?.update(s.report)
       if (!doneRef.current && tick()) setHud(toHud(s, mRef.current))
     }
@@ -215,21 +218,21 @@ export function ReceiveView({ config, messages: m, active }: Props) {
   return (
     <>
       <div className="pb-grid pb-grid-single" hidden={!active}>
-        <div className="pb-panel">
-          <h2>{t.title}</h2>
-          <p className="pb-msg">{t.intro}</p>
-          <label className="pb-check">
+        <div className={cx('pb-panel', c.panel)}>
+          <h2 className={cx('pb-panel-title', c.panelTitle)}>{t.title}</h2>
+          <p className={cx('pb-msg', c.message)}>{t.intro}</p>
+          <label className={cx('pb-check', c.check)}>
             <input type="checkbox" checked={autoZoom} onChange={(e) => setAutoZoom(e.target.checked)} /> {t.autoZoom}
           </label>
-          <label className="pb-check">
+          <label className={cx('pb-check', c.check)}>
             <input type="checkbox" checked={lockExposure} onChange={(e) => setLockExposure(e.target.checked)} /> {t.lockExposure}
           </label>
-          <div className="pb-row">
-            <button className="pb-primary" onClick={startScan}>
+          <div className={cx('pb-row', c.actions)}>
+            <button type="button" className={cx('pb-button pb-primary', c.button, c.primary)} onClick={startScan}>
               {t.start}
             </button>
           </div>
-          {error && <p className="pb-msg bad">{error}</p>}
+          {error && <p className={cx('pb-msg bad', c.message, c.messageBad)} role="alert">{error}</p>}
         </div>
       </div>
 
@@ -239,13 +242,13 @@ export function ReceiveView({ config, messages: m, active }: Props) {
         <div className="pb-hud">
           <div className="pb-hud-top">
             <span className={`pb-hud-status ${hud.tone}`}>{hud.status}</span>
-            <button className="pb-close" onClick={close} aria-label={t.closeCamera}>
-              ✕
+            <button type="button" className={cx('pb-button pb-close', c.button, c.iconButton)} onClick={close} aria-label={t.closeCamera}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
-          <div className="pb-bar">
-            <i style={{ width: `${hud.progress}%` }} />
-          </div>
+          <progress className={cx('pb-bar', c.progress)} max={100} value={hud.progress} aria-label={t.hud.packets} />
           <div className="pb-hud-line">
             <span>{t.hud.packets} <b>{hud.packets}</b></span>
             <span>{t.hud.blocks} <b>{hud.blocks}</b></span>
@@ -279,26 +282,26 @@ export function ReceiveView({ config, messages: m, active }: Props) {
               {m.debug.waiting}
             </div>
             <div className="pb-debug-actions">
-              <button onClick={() => debugRef.current?.reset()}>{t.resetMap}</button>
-              <button onClick={copyReport}>{copied || t.copyReport}</button>
+              <button type="button" className={cx('pb-button', c.button)} onClick={() => debugRef.current?.reset()}>{t.resetMap}</button>
+              <button type="button" className={cx('pb-button', c.button)} onClick={copyReport}>{copied || t.copyReport}</button>
             </div>
           </div>
         )}
 
         {result && (
-          <div className={`pb-sheet ${config.debug ? 'with-debug' : ''}`}>
-            <h3>{result.name}</h3>
-            <p>
+          <div className={cx('pb-sheet', config.debug && 'with-debug', c.sheet)}>
+            <h3 className={cx('pb-sheet-title', c.sheetTitle)}>{result.name}</h3>
+            <p className={cx('pb-msg', c.message, !result.valid && c.messageBad)}>
               {t.result(formatBytes(result.size), formatTime(result.seconds, m.time), result.valid)}
             </p>
-            <div className="pb-row">
-              <a className="pb-button pb-primary" href={result.url} download={result.name}>
+            <div className={cx('pb-row', c.actions)}>
+              <a className={cx('pb-button pb-primary', c.button, c.primary)} href={result.url} download={result.name}>
                 {t.download}
               </a>
-              <button onClick={reset}>{t.again}</button>
-              <button onClick={close}>{t.close}</button>
+              <button type="button" className={cx('pb-button', c.button)} onClick={reset}>{t.again}</button>
+              <button type="button" className={cx('pb-button', c.button)} onClick={close}>{t.close}</button>
             </div>
-            {result.text !== null && <pre>{result.text}</pre>}
+            {result.text !== null && <pre className={cx('pb-code', c.code)}>{result.text}</pre>}
           </div>
         )}
       </div>

@@ -23,6 +23,8 @@ export interface PixbeamMessages {
     defaultText: string
     defaultFileName: string
     file: string
+    pickFile: string
+    pickFileHint: string
     text: string
     grid: string
     gridOption: (w: number, h: number) => string
@@ -113,6 +115,8 @@ const en: PixbeamMessages = {
     defaultText: 'Hello from devsejenak. If this text shows up on your phone, the camera transfer worked.',
     defaultFileName: 'message.txt',
     file: 'File',
+    pickFile: 'Pick or drop a file here',
+    pickFileHint: 'The file never leaves your devices.',
     text: 'Or text',
     grid: 'Grid size',
     gridOption: (w, h) => `${w} × ${h} cells`,
@@ -208,6 +212,8 @@ const id: PixbeamMessages = {
     defaultText: 'Halo dari devsejenak. Kalau teks ini muncul di HP, berarti transfer lewat kamera berhasil.',
     defaultFileName: 'pesan.txt',
     file: 'File',
+    pickFile: 'Pilih atau tarik file ke sini',
+    pickFileHint: 'File tidak dikirim ke server.',
     text: 'Atau teks',
     grid: 'Ukuran grid',
     gridOption: (w, h) => `${w} × ${h} sel`,
